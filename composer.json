@@ -1,0 +1,7 @@
+{
+    "name": "sl0wik/appengine-mongodb-issue",
+    "require": {
+        "php": "8.4.*",
+        "mongodb/laravel-mongodb": "^5.4"
+    }
+}
