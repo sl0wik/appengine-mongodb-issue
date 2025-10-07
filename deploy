@@ -1,0 +1,87 @@
+#!/bin/bash
+
+# Deploy to App Engine and test Firestore MongoDB connectivity
+# This script deploys the app with environment variables and calls the test endpoint
+
+set -e
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Configuration
+PROJECT_ID="${PROJECT_ID:-firevel}"
+SERVICE="mongodb-test"
+
+# Get MongoDB connection details from environment
+MONGODB_USERNAME="${MONGODB_USERNAME}"
+MONGODB_PASSWORD="${MONGODB_PASSWORD}"
+MONGODB_CONNECTION_STRING="${MONGODB_CONNECTION_STRING}"
+MONGODB_DATABASE="${MONGODB_DATABASE:-test}"
+
+# Validate required environment variables
+if [ -z "$MONGODB_USERNAME" ] || [ -z "$MONGODB_PASSWORD" ] || [ -z "$MONGODB_CONNECTION_STRING" ]; then
+    echo -e "${RED}Error: Missing required environment variables${NC}"
+    echo "Please set:"
+    echo "  export MONGODB_USERNAME=your-username"
+    echo "  export MONGODB_PASSWORD=your-password"
+    echo "  export MONGODB_CONNECTION_STRING=your-uid.region.firestore.goog:443"
+    echo "  export MONGODB_DATABASE=test"
+    exit 1
+fi
+
+echo -e "${YELLOW}=== Deploying to App Engine ===${NC}"
+echo "Project: $PROJECT_ID"
+echo "Service: $SERVICE"
+echo "Connection: $MONGODB_CONNECTION_STRING"
+echo ""
+
+# Create temporary app.yaml with environment variables
+cat > app.tmp.yaml << EOF
+runtime: php84
+
+service: $SERVICE
+
+env_variables:
+  MONGODB_USERNAME: "$MONGODB_USERNAME"
+  MONGODB_PASSWORD: "$MONGODB_PASSWORD"
+  MONGODB_CONNECTION_STRING: "$MONGODB_CONNECTION_STRING"
+  MONGODB_DATABASE: "$MONGODB_DATABASE"
+EOF
+
+# Deploy to App Engine
+echo "Deploying..."
+gcloud app deploy app.tmp.yaml --project="$PROJECT_ID" --quiet --version=v1
+
+EXIT_CODE=$?
+
+# Clean up temporary file
+rm -f app.tmp.yaml
+
+if [ $EXIT_CODE -ne 0 ]; then
+    echo -e "${RED}✗ Deployment failed${NC}"
+    exit 1
+fi
+
+echo -e "${GREEN}✓ Deployment successful${NC}"
+echo ""
+
+# Get the service URL
+SERVICE_URL="https://$SERVICE-dot-$PROJECT_ID.ue.r.appspot.com"
+
+echo -e "${YELLOW}=== Testing Deployed Service ===${NC}"
+echo "Service URL: $SERVICE_URL"
+echo ""
+
+# Wait a moment for the service to be ready
+sleep 5
+
+# Call the service
+echo "Calling service..."
+curl -s "$SERVICE_URL" || echo -e "\n${RED}✗ Failed to call service${NC}"
+
+echo ""
+echo -e "${GREEN}✓ Deployment complete!${NC}"
+echo "Visit: $SERVICE_URL"

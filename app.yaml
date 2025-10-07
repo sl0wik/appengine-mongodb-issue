@@ -1,0 +1,11 @@
+runtime: php84
+
+service: mongodb-test
+
+env_variables:
+  # Firestore MongoDB connection details
+  # Set these in the deployment command or uncomment and fill in values
+  # MONGODB_USERNAME: "your-username"
+  # MONGODB_PASSWORD: "your-password"
+  # MONGODB_CONNECTION_STRING: "your-uid.nam5.firestore.goog:443"
+  # MONGODB_DATABASE: "test"
